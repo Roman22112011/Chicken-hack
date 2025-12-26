@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Таймер</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #000000;
+            transition: background-color 0.1s ease;
+        }
+
+        .container {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .timer-display {
+            font-size: 180px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.9);
+            margin: 40px 0;
+            height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        button {
+            padding: 25px 60px;
+            font-size: 28px;
+            font-weight: bold;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 350px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            background: linear-gradient(45deg, #2196F3, #0D47A1);
+            color: white;
+            box-shadow: 0 6px 20px rgba(33, 150, 243, 0.5);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(33, 150, 243, 0.7);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: 0 6px 20px rgba(33, 150, 243, 0.3);
+        }
+
+        @keyframes flash {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .flash {
+            animation: flash 0.05s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="timer-display" id="timer">00</div>
+        
+        <div class="controls">
+            <button id="signalBtn">Получить сигнал</button>
+        </div>
+    </div>
+
+    <script>
+        const signalBtn = document.getElementById('signalBtn');
+        const timerDisplay = document.getElementById('timer');
+        const body = document.body;
+
+        let isRunning = false;
+        let currentCycle = 0;
+        let totalCycles = 0;
+        let countdownInterval = null;
+        
+        let cycleColors = [
+            '#2196F3', // Синий
+            '#03A9F4', // Голубой
+            '#FFEB3B', // Жёлтый
+            '#4CAF50', // Зелёный
+            '#8BC34A', // Салатовый
+            '#F44336', // Красный
+            '#FF9800'  // Оранжевый
+        ];
+
+        // Генерация случайного числа в диапазоне
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // Форматирование времени (две цифры)
+        function formatTime(seconds) {
+            return seconds.toString().padStart(2, '0');
+        }
+
+        // Установка цвета фона для текущего цикла
+        function setCycleBackground() {
+            const colorIndex = (currentCycle - 1) % cycleColors.length;
+            body.style.backgroundColor = cycleColors[colorIndex];
+            // Добавляем мигающий эффект при смене цвета
+            body.classList.add('flash');
+            setTimeout(() => {
+                body.classList.remove('flash');
+            }, 50);
+        }
+
+        // Запуск одного цикла таймера
+        function startTimerCycle() {
+            if (currentCycle >= totalCycles) {
+                endGame();
+                return;
+            }
+
+            currentCycle++;
+            
+            // Случайное время для этого цикла (2-13 секунд)
+            const timerSeconds = getRandomInt(2, 13);
+            let remainingSeconds = timerSeconds;
+            
+            // Устанавливаем цвет фона для текущего цикла
+            setCycleBackground();
+            
+            // Показываем время и блокируем кнопку
+            timerDisplay.textContent = formatTime(remainingSeconds);
+            signalBtn.disabled = true;
+            signalBtn.textContent = 'Ожидание...';
+            
+            // Очищаем предыдущий интервал
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+            
+            // Обновление таймера каждую секунду
+            countdownInterval = setInterval(() => {
+                remainingSeconds--;
+                timerDisplay.textContent = formatTime(remainingSeconds);
+                
+                if (remainingSeconds <= 0) {
+                    clearInterval(countdownInterval);
+                    // Время вышло - сразу запускаем следующий цикл
+                    
+                    // Минимальная пауза перед следующим циклом (0-100мс)
+                    setTimeout(() => {
+                        if (isRunning) {
+                            startTimerCycle();
+                        }
+                    }, getRandomInt(0, 100)); // Случайная задержка 0-100мс
+                }
+            }, 1000);
+        }
+
+        // Начало игры
+        function startGame() {
+            if (isRunning) return;
+            
+            isRunning = true;
+            currentCycle = 0;
+            // Случайное количество циклов (3-7)
+            totalCycles = getRandomInt(3, 7);
+            
+            // Запускаем первый цикл сразу
+            startTimerCycle();
+        }
+
+        // Окончание игры
+        function endGame() {
+            isRunning = false;
+            timerDisplay.textContent = '00';
+            
+            // Возвращаем кнопку в исходное состояние
+            signalBtn.textContent = 'Получить сигнал';
+            signalBtn.disabled = false;
+            
+            // Сбрасываем фон
+            body.style.backgroundColor = '#000000';
+            
+            // Очищаем таймер
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+        }
+
+        // Обработка нажатия на кнопку
+        function handleSignal() {
+            // Если игра не запущена, начинаем новую серию
+            if (!isRunning) {
+                startGame();
+            }
+        }
+
+        // Назначение обработчика события
+        signalBtn.addEventListener('click', handleSignal);
+
+        // Остановка при закрытии страницы
+        window.addEventListener('beforeunload', () => {
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+        });
+    </script>
+</body>
+</html>
